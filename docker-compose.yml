@@ -1,0 +1,74 @@
+
+services:
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: myvideovault-client
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-service
+      - media-service
+    networks:
+      - frontend-network
+
+  api-service:
+    build:
+      context: ./server/api-service
+      dockerfile: Dockerfile
+    container_name: myvideovault-api
+    env_file:
+      - ./server/api-service/.env
+    environment:
+      PORT: 4000
+      AUTH_SERVICE_URL: http://auth-service:4001
+      MEDIA_SERVICE_URL: http://media-service:4002
+    ports:
+      - "4005:4000"
+    depends_on:
+      - auth-service
+      - media-service
+    networks:
+      - frontend-network
+      - backend-network
+
+  auth-service:
+    build:
+      context: ./server/auth-service
+      dockerfile: Dockerfile
+    container_name: myvideovault-auth
+    env_file:
+      - ./server/auth-service/.env
+    environment:
+      PORT: 4001
+    ports:
+      - "4003:4001"
+    networks:
+      - backend-network
+
+  media-service:
+    build:
+      context: ./server/media-service
+      dockerfile: Dockerfile
+    container_name: myvideovault-media
+    env_file:
+      - ./server/media-service/.env
+    environment:
+      PORT: 4002
+    ports:
+      - "4004:4002"
+    volumes:
+      - media_uploads:/app/uploads
+    networks:
+      - frontend-network
+      - backend-network
+
+volumes:
+  media_uploads:
+
+
+networks:
+  frontend-network:
+  backend-network:
+
